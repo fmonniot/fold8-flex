@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fold8 Flex</string>
+    <string name="notification_channel_name">Hinge watcher</string>
+    <string name="notification_watching">Watching the hinge</string>
+    <string name="notification_in_flex">Flex posture (%1$.0f°)</string>
+    <string name="notification_no_sensor">No hinge angle sensor on this device</string>
+    <string name="action_start">Start service</string>
+    <string name="action_stop">Stop</string>
+    <string name="service_stopped">Service stopped</string>
+    <string name="service_no_sensor">Service running, but this device has no TYPE_HINGE_ANGLE sensor</string>
+    <string name="service_running">Service running · %1$d Flex transitions</string>
+    <string name="flex_on">FLEX</string>
+    <string name="flex_off">not flex</string>
+    <string name="label_hinge">Hinge angle (TYPE_HINGE_ANGLE)</string>
+    <string name="label_folding_feature">FoldingFeature (Jetpack WindowManager)</string>
+    <string name="label_window">Window metrics</string>
+    <string name="no_folding_feature">No FoldingFeature reported (%1$d display features). WindowManager only reports it while this window spans the hinge.</string>
+</resources>

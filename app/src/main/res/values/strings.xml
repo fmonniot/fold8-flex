@@ -16,4 +16,23 @@
     <string name="label_folding_feature">FoldingFeature (Jetpack WindowManager)</string>
     <string name="label_window">Window metrics</string>
     <string name="no_folding_feature">No FoldingFeature reported (%1$d display features). WindowManager only reports it while this window spans the hinge.</string>
+    <string name="panel_name">Flex panel</string>
+    <string name="action_open_panel">Open Flex panel</string>
+    <string name="panel_access_explain">To control YouTube and other players, turn on notification access for Fold8 Flex. It only reads which media is playing, never your notifications. If the switch is greyed out (sideloaded app), open App info, tap ⋮ and choose "Allow restricted settings", then try again.</string>
+    <string name="panel_grant_access">Notification access</string>
+    <string name="panel_app_info">App info</string>
+    <string name="panel_no_access_short">No notification access yet</string>
+    <string name="panel_no_session">Nothing playing. Start a video in YouTube.</string>
+    <string name="panel_untitled">Untitled</string>
+    <string name="panel_play">Play</string>
+    <string name="panel_pause">Pause</string>
+    <string name="panel_previous">Previous</string>
+    <string name="panel_next">Next</string>
+    <string name="panel_rewind">Back 10 seconds</string>
+    <string name="panel_forward">Forward 10 seconds</string>
+    <string name="panel_volume">Media volume</string>
+    <string name="panel_brightness">Brightness</string>
+    <string name="panel_auto_brightness">Adaptive brightness</string>
+    <string name="panel_brightness_access">Allow brightness control</string>
+    <string name="listener_label">Fold8 Flex media controls</string>
 </resources>

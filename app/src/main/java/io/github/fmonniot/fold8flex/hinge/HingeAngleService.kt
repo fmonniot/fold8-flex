@@ -12,6 +12,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
@@ -65,7 +66,12 @@ class HingeAngleService : Service(), SensorEventListener {
             this,
             NOTIFICATION_ID,
             buildNotification(inFlex = detector.inFlex, angle = lastAngle),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            // specialUse only exists from API 34; before that, 0 means "the manifest's type".
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            } else {
+                0
+            },
         )
 
         val sensor = hingeSensor

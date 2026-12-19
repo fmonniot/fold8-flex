@@ -2,4 +2,5 @@
 <resources>
     <color name="flex_on">#FF2E7D32</color>
     <color name="flex_off">#FF757575</color>
+    <color name="banner">#33FFA000</color>
 </resources>

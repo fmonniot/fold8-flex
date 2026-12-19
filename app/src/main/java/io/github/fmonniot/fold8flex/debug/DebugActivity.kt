@@ -1,6 +1,7 @@
 package io.github.fmonniot.fold8flex.debug
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Build
@@ -22,6 +23,7 @@ import io.github.fmonniot.fold8flex.hinge.FlexThresholds
 import io.github.fmonniot.fold8flex.hinge.HingeAngleService
 import io.github.fmonniot.fold8flex.hinge.HingeState
 import io.github.fmonniot.fold8flex.hinge.HingeStateRepository
+import io.github.fmonniot.fold8flex.panel.PanelActivity
 import kotlinx.coroutines.launch
 
 /**
@@ -59,6 +61,9 @@ class DebugActivity : ComponentActivity() {
         toggleButton = findViewById(R.id.toggle_button)
 
         thresholdsText.text = describe(FlexThresholds())
+        findViewById<Button>(R.id.panel_button).setOnClickListener {
+            startActivity(Intent(this, PanelActivity::class.java))
+        }
         toggleButton.setOnClickListener { if (serviceRunning) HingeAngleService.stop(this) else startService() }
 
         lifecycleScope.launch {

@@ -15,9 +15,23 @@ class SystemControls(private val context: Context) {
     val maxVolume: Int get() = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
     val volume: Int get() = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
 
+    /** Last volume/brightness write and its outcome, for the diagnostics readout. */
+    var lastWrite: String? = null
+        private set
+
     fun setVolume(value: Int) {
-        audio.setStreamVolume(AudioManager.STREAM_MUSIC, value.coerceIn(0, maxVolume), 0)
+        lastWrite = attempt("volume $value") {
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, value.coerceIn(0, maxVolume), 0)
+            "now $volume"
+        }
     }
+
+    private inline fun attempt(name: String, block: () -> String): String =
+        try {
+            "$name → ${block()}"
+        } catch (e: Exception) {
+            "$name FAILED: ${e.javaClass.simpleName}: ${e.message}"
+        }
 
     /** Changing the system brightness needs the "Modify system settings" special access. */
     fun canWriteBrightness(): Boolean = Settings.System.canWrite(context)
@@ -41,22 +55,31 @@ class SystemControls(private val context: Context) {
      * would be overridden right away. Returns false without the write-settings access.
      */
     fun setBrightness(value: Int): Boolean {
-        if (!canWriteBrightness()) return false
-        Settings.System.putInt(
-            resolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
-            Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
-        )
-        Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, value.coerceIn(1, MAX_BRIGHTNESS))
+        if (!canWriteBrightness()) {
+            lastWrite = "brightness $value: no Modify system settings access"
+            return false
+        }
+        lastWrite = attempt("brightness $value") {
+            Settings.System.putInt(
+                resolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+            )
+            Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, value.coerceIn(1, MAX_BRIGHTNESS))
+            "reads back $brightness, auto=$isAutoBrightness"
+        }
         return true
     }
 
     fun setAutoBrightness(auto: Boolean): Boolean {
         if (!canWriteBrightness()) return false
-        Settings.System.putInt(
-            resolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
-            if (auto) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-            else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
-        )
+        lastWrite = attempt("adaptive brightness $auto") {
+            Settings.System.putInt(
+                resolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
+                if (auto) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+                else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+            )
+            "reads back auto=$isAutoBrightness"
+        }
         return true
     }
 

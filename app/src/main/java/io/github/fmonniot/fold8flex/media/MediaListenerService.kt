@@ -2,8 +2,8 @@ package io.github.fmonniot.fold8flex.media
 
 import android.content.ComponentName
 import android.content.Context
-import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import androidx.core.app.NotificationManagerCompat
 
 /**
  * Empty notification listener. We never read notifications: being an enabled listener is simply
@@ -14,12 +14,11 @@ class MediaListenerService : NotificationListenerService() {
     companion object {
         fun component(context: Context) = ComponentName(context, MediaListenerService::class.java)
 
-        fun isEnabled(context: Context): Boolean {
-            val enabled = Settings.Secure.getString(
-                context.contentResolver, "enabled_notification_listeners",
-            ) ?: return false
-            val me = component(context)
-            return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
-        }
+        /**
+         * Uses the public API: reading the hidden "enabled_notification_listeners" setting
+         * directly is unreliable for apps targeting recent SDKs.
+         */
+        fun isEnabled(context: Context): Boolean =
+            context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
     }
 }

@@ -228,5 +228,14 @@
                     android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
+
+        <TextView
+            style="@style/DebugLabel"
+            android:text="@string/panel_diagnostics" />
+
+        <TextView
+            android:id="@+id/diagnostics_text"
+            style="@style/DebugMono"
+            android:textSize="11sp" />
     </LinearLayout>
 </ScrollView>

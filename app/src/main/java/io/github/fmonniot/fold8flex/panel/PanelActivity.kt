@@ -51,6 +51,7 @@ class PanelActivity : ComponentActivity() {
     private lateinit var brightnessBar: SeekBar
     private lateinit var autoBrightness: CheckBox
     private lateinit var brightnessAccess: Button
+    private lateinit var diagnostics: TextView
 
     private val ticker = Handler(Looper.getMainLooper())
     private var userSeeking = false
@@ -62,6 +63,7 @@ class PanelActivity : ComponentActivity() {
         override fun run() {
             renderPosition(tracker.state.value)
             if (!userSliding) renderSystem()
+            renderDiagnostics(tracker.state.value)
             ticker.postDelayed(this, TICK_MS)
         }
     }
@@ -87,6 +89,7 @@ class PanelActivity : ComponentActivity() {
         brightnessBar = findViewById(R.id.brightness_bar)
         autoBrightness = findViewById(R.id.auto_brightness)
         brightnessAccess = findViewById(R.id.brightness_access)
+        diagnostics = findViewById(R.id.diagnostics_text)
 
         findViewById<Button>(R.id.grant_access).setOnClickListener { openListenerSettings() }
         findViewById<Button>(R.id.app_info).setOnClickListener {
@@ -180,18 +183,39 @@ class PanelActivity : ComponentActivity() {
         playPause.setImageResource(if (s.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
         playPause.contentDescription =
             getString(if (s.isPlaying) R.string.panel_pause else R.string.panel_play)
-        playPause.isEnabled = hasSession
-        // Enable skip buttons even when unadvertised: some players accept the command anyway.
-        next.isEnabled = hasSession
-        previous.isEnabled = hasSession
-        next.alpha = if (s.canSkipNext) 1f else 0.5f
-        previous.alpha = if (s.canSkipPrevious) 1f else 0.5f
+        // Always enabled: without a visible session they fall back to media key events. Skip
+        // buttons are dimmed, not disabled, when unadvertised: some players accept them anyway.
+        next.alpha = if (!hasSession || s.canSkipNext) 1f else 0.5f
+        previous.alpha = if (!hasSession || s.canSkipPrevious) 1f else 0.5f
 
         seekBar.isEnabled = hasSession && s.canSeek && s.duration > 0
         seekBar.max = s.duration.coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
         durationText.text = if (s.duration > 0) formatTime(s.duration) else "--:--"
         renderPosition(s)
+        renderDiagnostics(s)
     }
+
+    private fun renderDiagnostics(s: MediaUiState) {
+        diagnostics.text = buildString {
+            appendLine("build:         ${appVersion()}")
+            appendLine("notif access:  ${if (s.hasAccess) "yes" else "NO"}")
+            appendLine("sessions:      ${if (s.sessions.isEmpty()) "none" else s.sessions.joinToString()}")
+            appendLine("controlling:   ${s.packageName ?: "nothing (buttons send media keys)"}")
+            appendLine("last command:  ${s.lastCommand ?: "-"}")
+            s.error?.let { appendLine("error:         $it") }
+            appendLine("volume:        ${system.volume} / ${system.maxVolume}")
+            appendLine(
+                "brightness:    ${system.brightness} / ${SystemControls.MAX_BRIGHTNESS}, " +
+                    "auto=${system.isAutoBrightness}, write access=${system.canWriteBrightness()}",
+            )
+            append("last write:    ${system.lastWrite ?: "-"}")
+        }
+    }
+
+    private fun appVersion(): String = runCatching {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        "${info.versionName} (${info.longVersionCode})"
+    }.getOrDefault("?")
 
     private fun renderPosition(s: MediaUiState) {
         if (userSeeking) return

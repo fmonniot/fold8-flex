@@ -35,4 +35,5 @@
     <string name="panel_auto_brightness">Adaptive brightness</string>
     <string name="panel_brightness_access">Allow brightness control</string>
     <string name="listener_label">Fold8 Flex media controls</string>
+    <string name="panel_diagnostics">Diagnostics: screenshot this if something does not work</string>
 </resources>

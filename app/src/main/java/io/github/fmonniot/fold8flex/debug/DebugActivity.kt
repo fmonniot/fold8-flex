@@ -1,6 +1,7 @@
 package io.github.fmonniot.fold8flex.debug
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Build
@@ -59,6 +60,9 @@ class DebugActivity : ComponentActivity() {
         toggleButton = findViewById(R.id.toggle_button)
 
         thresholdsText.text = describe(FlexThresholds())
+        findViewById<Button>(R.id.explorer_button).setOnClickListener {
+            startActivity(Intent(this, SensorExplorerActivity::class.java))
+        }
         toggleButton.setOnClickListener { if (serviceRunning) HingeAngleService.stop(this) else startService() }
 
         lifecycleScope.launch {

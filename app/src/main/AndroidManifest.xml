@@ -24,6 +24,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".debug.SensorExplorerActivity"
+            android:exported="false"
+            android:label="@string/open_explorer" />
+
         <service
             android:name=".hinge.HingeAngleService"
             android:exported="false"

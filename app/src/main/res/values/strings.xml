@@ -16,4 +16,13 @@
     <string name="label_folding_feature">FoldingFeature (Jetpack WindowManager)</string>
     <string name="label_window">Window metrics</string>
     <string name="no_folding_feature">No FoldingFeature reported (%1$d display features). WindowManager only reports it while this window spans the hinge.</string>
+    <string name="open_explorer">Sensor explorer</string>
+    <string name="half_opened_hint">HALF_OPENED is what Android itself reports when it considers the phone half folded (FLAT when open). It only appears while this screen spans both halves.</string>
+    <string name="explorer_intro">Every sensor on the device, live. Slowly fold the phone from closed to flat and back, then tap Copy report and paste it in the project thread.</string>
+    <string name="explorer_copy">Copy report</string>
+    <string name="explorer_reset">Reset min/max</string>
+    <string name="explorer_copied">Report copied</string>
+    <string name="explorer_candidates">Hinge-related sensors</string>
+    <string name="explorer_all">All other sensors</string>
+    <string name="explorer_no_candidates">None found by name or type.</string>
 </resources>

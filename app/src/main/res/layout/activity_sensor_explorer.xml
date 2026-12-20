@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/explorer_intro" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/copy_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/explorer_copy" />
+
+            <Button
+                android:id="@+id/reset_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/explorer_reset" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/DebugLabel"
+            android:text="@string/explorer_candidates" />
+
+        <TextView
+            android:id="@+id/candidates_text"
+            style="@style/DebugMono" />
+
+        <TextView
+            style="@style/DebugLabel"
+            android:text="@string/explorer_all" />
+
+        <TextView
+            android:id="@+id/all_text"
+            style="@style/DebugMono" />
+    </LinearLayout>
+</ScrollView>

@@ -3,7 +3,7 @@
     <string name="app_name">Fold8 Flex</string>
     <string name="notification_channel_name">Hinge watcher</string>
     <string name="notification_watching">Watching the hinge</string>
-    <string name="notification_in_flex">Flex posture (%1$.0f°)</string>
+    <string name="notification_in_flex">Flex posture</string>
     <string name="notification_no_sensor">No hinge angle sensor on this device</string>
     <string name="action_start">Start service</string>
     <string name="action_stop">Stop</string>
@@ -13,6 +13,8 @@
     <string name="flex_on">FLEX</string>
     <string name="flex_off">not flex</string>
     <string name="label_hinge">Hinge angle (TYPE_HINGE_ANGLE)</string>
+    <string name="hinge_quantized_hint">On the Fold 8 this sensor only reports 0, 90 or 180. Flex = hinge half open AND hinge horizontal (from gravity).</string>
+    <string name="label_gravity">Gravity (TYPE_GRAVITY)</string>
     <string name="label_folding_feature">FoldingFeature (Jetpack WindowManager)</string>
     <string name="label_window">Window metrics</string>
     <string name="no_folding_feature">No FoldingFeature reported (%1$d display features). WindowManager only reports it while this window spans the hinge.</string>

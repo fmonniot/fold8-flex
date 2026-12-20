@@ -10,8 +10,18 @@ data class HingeState(
     val serviceRunning: Boolean = false,
     /** False when the device has no TYPE_HINGE_ANGLE sensor. */
     val sensorAvailable: Boolean = true,
-    /** Latest hinge angle in degrees, or null before the first sample. */
+    /**
+     * Latest hinge angle in degrees, or null before the first sample. On the Fold 8 this is
+     * quantized to 0 / 90 / 180.
+     */
     val angle: Float? = null,
+    /** The hinge detector's verdict: the phone is half open. */
+    val hingeHalfOpen: Boolean = false,
+    /** Gravity says the hinge is horizontal (laptop / tabletop posture). Only tracked while half open. */
+    val tabletop: Boolean = false,
+    /** Latest gravity reading while half open, else null. */
+    val gravity: GravityReading? = null,
+    /** Flex posture: half open AND hinge horizontal. */
     val inFlex: Boolean = false,
     /** Number of Flex enter/exit transitions since the service started (handy for debugging). */
     val transitions: Int = 0,

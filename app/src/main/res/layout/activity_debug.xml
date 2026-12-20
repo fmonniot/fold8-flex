@@ -48,10 +48,28 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/posture_text"
+            style="@style/DebugMono" />
+
+        <TextView
             android:id="@+id/thresholds_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAppearance="?android:attr/textAppearanceSmall" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:text="@string/hinge_quantized_hint" />
+
+        <TextView
+            style="@style/DebugLabel"
+            android:text="@string/label_gravity" />
+
+        <TextView
+            android:id="@+id/gravity_text"
+            style="@style/DebugMono" />
 
         <TextView
             style="@style/DebugLabel"

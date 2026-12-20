@@ -4,8 +4,13 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Build
 import android.os.Bundle
+import android.view.Surface
 import android.widget.Button
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -20,6 +25,8 @@ import androidx.window.layout.WindowLayoutInfo
 import androidx.window.layout.WindowMetricsCalculator
 import io.github.fmonniot.fold8flex.R
 import io.github.fmonniot.fold8flex.hinge.FlexThresholds
+import io.github.fmonniot.fold8flex.hinge.GravityReading
+import io.github.fmonniot.fold8flex.hinge.HingeAxis
 import io.github.fmonniot.fold8flex.hinge.HingeAngleService
 import io.github.fmonniot.fold8flex.hinge.HingeState
 import io.github.fmonniot.fold8flex.hinge.HingeStateRepository
@@ -30,7 +37,7 @@ import kotlinx.coroutines.launch
  * WindowManager reports about the fold (FoldingFeature state, orientation and bounds). This is how
  * we answer "does One UI on the Fold 8 still report HALF_OPENED?" and "where exactly is the hinge?".
  */
-class DebugActivity : ComponentActivity() {
+class DebugActivity : ComponentActivity(), SensorEventListener {
 
     private lateinit var serviceText: TextView
     private lateinit var angleText: TextView
@@ -39,6 +46,13 @@ class DebugActivity : ComponentActivity() {
     private lateinit var foldText: TextView
     private lateinit var windowText: TextView
     private lateinit var toggleButton: Button
+    private lateinit var postureText: TextView
+    private lateinit var gravityText: TextView
+
+    private lateinit var sensorManager: SensorManager
+    private var gravity: GravityReading? = null
+    /** Hinge axis in the device frame, derived from FoldingFeature + display rotation. */
+    private var derivedAxis: HingeAxis? = null
 
     private var serviceRunning = false
 
@@ -58,6 +72,9 @@ class DebugActivity : ComponentActivity() {
         foldText = findViewById(R.id.fold_text)
         windowText = findViewById(R.id.window_text)
         toggleButton = findViewById(R.id.toggle_button)
+        postureText = findViewById(R.id.posture_text)
+        gravityText = findViewById(R.id.gravity_text)
+        sensorManager = getSystemService(SensorManager::class.java)
 
         thresholdsText.text = describe(FlexThresholds())
         findViewById<Button>(R.id.explorer_button).setOnClickListener {
@@ -77,6 +94,36 @@ class DebugActivity : ComponentActivity() {
         }
 
         if (savedInstanceState == null) startService()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY)?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        }
+    }
+
+    override fun onPause() {
+        sensorManager.unregisterListener(this)
+        super.onPause()
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        gravity = GravityReading(event.values[0], event.values[1], event.values[2])
+        renderGravity()
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    private fun renderGravity() {
+        val g = gravity ?: run { gravityText.text = "—"; return }
+        gravityText.text = buildString {
+            appendLine("x %6.2f  y %6.2f  z %6.2f".format(g.x, g.y, g.z))
+            appendLine("along X: %.2f   along Y: %.2f   (0 = hinge level)".format(g.alongHinge(HingeAxis.X), g.alongHinge(HingeAxis.Y)))
+            appendLine("tilt of sensor half: %.0f°".format(g.tiltDegrees))
+            appendLine("hinge if other half flat: %.0f°".format(g.hingeEstimateIfOtherHalfFlat))
+            append("hinge axis from FoldingFeature: ${derivedAxis ?: "unknown (needs a FoldingFeature)"}")
+        }
     }
 
     private fun startService() {
@@ -99,6 +146,10 @@ class DebugActivity : ComponentActivity() {
             else -> getString(R.string.service_running, state.transitions)
         }
         angleText.text = state.angle?.let { "%.1f°".format(it) } ?: "—"
+        postureText.text = buildString {
+            appendLine("hinge half open: ${state.hingeHalfOpen}")
+            append("hinge horizontal (tabletop): ${state.tabletop}")
+        }
         flexText.setText(if (state.inFlex) R.string.flex_on else R.string.flex_off)
         flexText.setTextColor(
             ContextCompat.getColor(this, if (state.inFlex) R.color.flex_on else R.color.flex_off)
@@ -107,6 +158,14 @@ class DebugActivity : ComponentActivity() {
 
     private fun render(info: WindowLayoutInfo) {
         val folds = info.displayFeatures.filterIsInstance<FoldingFeature>()
+        derivedAxis = folds.firstOrNull()?.let { f ->
+            @Suppress("DEPRECATION")
+            val rotation = windowManager.defaultDisplay.rotation
+            val sideways = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+            val verticalInWindow = f.orientation == FoldingFeature.Orientation.VERTICAL
+            if (verticalInWindow != sideways) HingeAxis.Y else HingeAxis.X
+        }
+        renderGravity()
         foldText.text = if (folds.isEmpty()) {
             getString(R.string.no_folding_feature, info.displayFeatures.size)
         } else {

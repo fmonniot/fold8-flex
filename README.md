@@ -13,9 +13,17 @@ Step 1: hinge detection and a debug screen.
 - `DebugActivity` (the launcher screen): live angle, Flex decision, Jetpack WindowManager
   `FoldingFeature` (state, orientation, bounds) and window metrics.
 
-### Flex thresholds
+### Flex detection
 
-The Fold 8 hinge holds itself open up to about 135° and snaps flat beyond that.
+On the Fold 8, `TYPE_HINGE_ANGLE` is quantized to 0 / 90 / 180 (resolution 90), and Samsung's
+fine-grained folding-angle and second-half IMU sensors refuse third-party listeners. So Flex is:
+
+- **hinge half open**: hinge sensor in the band below (in practice, the 90 bucket), and
+- **hinge horizontal**: while half open, the gravity sensor shows little gravity along the hinge
+  axis (`TabletopDetector`, enter < 0.35 g, exit > 0.55 g). This separates laptop / tabletop
+  posture from book posture.
+
+The hinge band (kept for devices with a real angle):
 
 | | Angle |
 |---|---|
@@ -23,7 +31,9 @@ The Fold 8 hinge holds itself open up to about 135° and snaps flat beyond that.
 | Stay in Flex | 60° to 135° |
 | Exit Flex | below 60° or above 135° |
 
-They live in `FlexThresholds` and are unit-tested in `FlexDetectorTest`.
+They live in `FlexThresholds` / `TabletopDetector` and are unit-tested in `FlexDetectorTest` and `PostureTest`.
+
+The debug screen's **Sensor explorer** lists every sensor live and copies a report.
 
 ## Install from a phone
 

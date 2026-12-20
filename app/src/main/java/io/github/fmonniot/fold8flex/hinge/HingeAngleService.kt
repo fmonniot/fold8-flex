@@ -35,12 +35,16 @@ class HingeAngleService : Service(), SensorEventListener {
 
     private lateinit var sensorManager: SensorManager
     private var hingeSensor: Sensor? = null
+    private var gravitySensor: Sensor? = null
+    private var gravityRegistered = false
 
     // Sensor callbacks and dwell re-checks run on this thread, so FlexDetector stays single-threaded.
     private lateinit var sensorThread: HandlerThread
     private lateinit var handler: Handler
 
     private val detector = FlexDetector()
+    private val tabletopDetector = TabletopDetector()
+    private var inFlex = false
     private var lastAngle: Float? = null
 
     private val dwellCheck = Runnable { lastAngle?.let { evaluate(it) } }
@@ -51,6 +55,7 @@ class HingeAngleService : Service(), SensorEventListener {
         super.onCreate()
         sensorManager = getSystemService(SensorManager::class.java)
         hingeSensor = sensorManager.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)
+        gravitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY)
         sensorThread = HandlerThread("hinge-angle").apply { start() }
         handler = Handler(sensorThread.looper)
     }
@@ -65,7 +70,7 @@ class HingeAngleService : Service(), SensorEventListener {
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            buildNotification(inFlex = detector.inFlex, angle = lastAngle),
+            buildNotification(inFlex = inFlex, angle = lastAngle),
             // specialUse only exists from API 34; before that, 0 means "the manifest's type".
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
@@ -91,15 +96,25 @@ class HingeAngleService : Service(), SensorEventListener {
         handler.removeCallbacksAndMessages(null)
         sensorThread.quitSafely()
         detector.reset()
+        tabletopDetector.reset()
         HingeStateRepository.update { HingeState(sensorAvailable = it.sensorAvailable) }
         super.onDestroy()
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (event.sensor.type != Sensor.TYPE_HINGE_ANGLE) return
-        val angle = event.values[0]
-        lastAngle = angle
-        evaluate(angle)
+        when (event.sensor.type) {
+            Sensor.TYPE_HINGE_ANGLE -> {
+                val angle = event.values[0]
+                lastAngle = angle
+                evaluate(angle)
+            }
+            Sensor.TYPE_GRAVITY -> {
+                val g = GravityReading(event.values[0], event.values[1], event.values[2])
+                tabletopDetector.onGravity(g)
+                HingeStateRepository.update { it.copy(gravity = g, tabletop = tabletopDetector.tabletop) }
+                updateFlex()
+            }
+        }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -107,26 +122,46 @@ class HingeAngleService : Service(), SensorEventListener {
     private fun evaluate(angle: Float) {
         handler.removeCallbacks(dwellCheck)
         val now = SystemClock.elapsedRealtime()
-        val changed = detector.onAngle(angle, now)
-        val inFlex = detector.inFlex
+        detector.onAngle(angle, now)
+        val halfOpen = detector.inFlex
 
         // The sensor only fires on change: if the user holds the phone still inside the band,
         // nothing would arrive to complete the dwell, so schedule a re-check ourselves.
         detector.pendingEnterAt?.let { at -> handler.postDelayed(dwellCheck, (at - now).coerceAtLeast(0)) }
 
-        HingeStateRepository.update {
-            it.copy(
-                angle = angle,
-                inFlex = inFlex,
-                transitions = if (changed) it.transitions + 1 else it.transitions,
-            )
-        }
+        // Gravity is only needed (and only costs battery) while the hinge is half open.
+        setGravityListening(halfOpen)
+        HingeStateRepository.update { it.copy(angle = angle, hingeHalfOpen = halfOpen) }
+        updateFlex()
+    }
 
-        if (changed) {
-            Log.i(TAG, "Flex ${if (inFlex) "ENTER" else "EXIT"} at %.1f°".format(angle))
-            getSystemService(NotificationManager::class.java)
-                .notify(NOTIFICATION_ID, buildNotification(inFlex, angle))
+    private fun setGravityListening(on: Boolean) {
+        val sensor = gravitySensor ?: return
+        if (on == gravityRegistered) return
+        if (on) {
+            gravityRegistered =
+                sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL, handler)
+        } else {
+            sensorManager.unregisterListener(this, sensor)
+            gravityRegistered = false
+            tabletopDetector.reset()
+            HingeStateRepository.update { it.copy(gravity = null, tabletop = false) }
         }
+    }
+
+    private fun updateFlex() {
+        // Without a gravity sensor, fall back to the hinge alone.
+        val tabletop = gravitySensor == null || tabletopDetector.tabletop
+        val next = detector.inFlex && tabletop
+        if (next == inFlex) {
+            HingeStateRepository.update { it.copy(inFlex = next) }
+            return
+        }
+        inFlex = next
+        HingeStateRepository.update { it.copy(inFlex = next, transitions = it.transitions + 1) }
+        Log.i(TAG, "Flex ${if (next) "ENTER" else "EXIT"} (hinge ${lastAngle}°)")
+        getSystemService(NotificationManager::class.java)
+            .notify(NOTIFICATION_ID, buildNotification(next, lastAngle))
     }
 
     private fun createChannel() {
@@ -151,7 +186,7 @@ class HingeAngleService : Service(), SensorEventListener {
         )
         val text = when {
             hingeSensor == null -> getString(R.string.notification_no_sensor)
-            inFlex -> getString(R.string.notification_in_flex, angle ?: 0f)
+            inFlex -> getString(R.string.notification_in_flex)
             else -> getString(R.string.notification_watching)
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
